@@ -1,5 +1,5 @@
 # renovate: datasource=docker depName=nginx/nginx-unprivileged
-ARG NGINX_VERSION=1.31.8
+ARG NGINX_VERSION=1.31.10
 
 FROM nginx/nginx-unprivileged:${NGINX_VERSION}
 
