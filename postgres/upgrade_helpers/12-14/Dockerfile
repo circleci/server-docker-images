@@ -4,6 +4,7 @@ RUN sed -i 's/$/ 12/' /etc/apt/sources.list.d/pgdg.list
 
 RUN set -eux; \
 	apt-get update; \
+	apt-get upgrade -y; \
 	apt-get install -y --no-install-recommends \
 		postgresql-12='12.22-3.pgdg12+1' \
 	; \
