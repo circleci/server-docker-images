@@ -30,7 +30,7 @@ RUN mkdir -p /opt/bitnami/common/bin /tmp/downloads && cd /tmp/downloads && \
     find . -name "*render*" -type f -executable -exec cp {} /opt/bitnami/common/bin/render-template \; && \
     chmod +x /opt/bitnami/common/bin/render-template && \
     \
-    curl -L -o mongosh.tgz https://downloads.mongodb.com/compass/mongosh-2.3.4-linux-x64.tgz && \
+    curl -L -o mongosh.tgz https://downloads.mongodb.com/compass/mongosh-2.3.9-linux-x64.tgz && \
     tar -xzf mongosh.tgz && \
     cp mongosh-*/bin/* /opt/bitnami/common/bin/ && \
     \
