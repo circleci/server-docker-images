@@ -53,6 +53,10 @@ SHELL ["/bin/bash", "-o", "errexit", "-o", "nounset", "-o", "pipefail", "-c"]
 # Install runtime dependencies only
 RUN install_packages ca-certificates curl libgcc-s1 libgnutls30 libssl3 libstdc++6 libtinfo6 locales procps zlib1g
 
+# Pick up Debian security fixes not yet in the base image (e.g. libpam CVE-2025-6020)
+RUN apt-get update && apt-get upgrade -y && \
+    apt-get clean && rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
 # Distrust the two roots that the compromised eMudhra intermediates chain to
 # (CVE-2026-111943). TLS clients here do not check revocation by default, so
 # the CA revoking the intermediates is not enough. The build fails if either
