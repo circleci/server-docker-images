@@ -16,7 +16,7 @@ COPY prebuildfs /
 SHELL ["/bin/bash", "-o", "errexit", "-o", "nounset", "-o", "pipefail", "-c"]
 
 RUN install_packages ca-certificates curl libbrotli1 libcom-err2 libcurl4 libffi8 libgcc-s1 libgmp10 libgnutls30 libgssapi-krb5-2 libhogweed6 libidn2-0 libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0 libldap-2.5-0 libnettle8 libnghttp2-14 libp11-kit0 libpsl5 librtmp1 libsasl2-2 libssh2-1 libssl3 libtasn1-6 libunistring2 libzstd1 numactl procps zlib1g wget gnupg2
-RUN mkdir -p /opt/bitnami/common/bin /tmp/downloads && cd /tmp/downloads && \
+RUN mkdir -p /opt/bitnami/common/bin /opt/bitnami/mongodb/bin /tmp/downloads && cd /tmp/downloads && \
     curl -L -o yq https://github.com/mikefarah/yq/releases/download/v4.44.6/yq_linux_amd64 && \
     chmod +x yq && mv yq /opt/bitnami/common/bin/ && \
     \
@@ -32,11 +32,11 @@ RUN mkdir -p /opt/bitnami/common/bin /tmp/downloads && cd /tmp/downloads && \
     \
     curl -L -o mongosh.tgz https://downloads.mongodb.com/compass/mongosh-2.3.9-linux-x64.tgz && \
     tar -xzf mongosh.tgz && \
-    cp mongosh-*/bin/* /opt/bitnami/common/bin/ && \
+    cp mongosh-*/bin/* /opt/bitnami/mongodb/bin/ && \
     \
     curl -L -o mongodb.tgz https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-debian12-${MONGODB_VERSION}.tgz && \
     tar -xzf mongodb.tgz && \
-    cp mongodb-linux-*/bin/* /opt/bitnami/common/bin/ && \
+    cp mongodb-linux-*/bin/* /opt/bitnami/mongodb/bin/ && \
     \
     cd / && rm -rf /tmp/downloads
 
@@ -62,6 +62,11 @@ RUN find / -perm /6000 -type f -exec chmod a-s {} \; || true
 
 COPY rootfs /
 RUN /opt/bitnami/scripts/mongodb/postunpack.sh
+# libmongodb.sh runs mongod and mongosh from $MONGODB_BIN_DIR, not $PATH.
+# The build fails if they are not there.
+RUN . /opt/bitnami/scripts/mongodb-env.sh && \
+    test -x "$MONGODB_BIN_DIR/mongod" && \
+    test -x "$MONGODB_BIN_DIR/mongosh"
 ENV APP_VERSION="${MONGODB_VERSION}" \
     BITNAMI_APP_NAME="mongodb" \
     PATH="/opt/bitnami/common/bin:/opt/bitnami/mongodb/bin:$PATH"
