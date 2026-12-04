@@ -1,0 +1,9 @@
+# postgres-upgrade 18
+
+A `pg_upgrade` helper image that bundles PostgreSQL 12, 14 and 18 binaries in a single container so `pg_upgrade` can perform an in-place major-version upgrade of a PostgreSQL 12 or 14 data directory to PostgreSQL 18. The image is built on `postgres:18-bookworm` (Debian 12, matching the PG 18 runtime image's glibc) with `postgresql-12` and `postgresql-14` installed alongside it. Because the same container can start the upgraded PG 18 server, it can also be used for post-upgrade steps such as `REINDEX` and `ALTER EXTENSION ... UPDATE`.
+
+`pg_partman` 4.7.4 (the version shipped in the `postgres/18` runtime image) is built in a separate stage and its extension files are copied into the PG 18 install, so `ALTER EXTENSION pg_partman UPDATE` works against PG 18. The background worker library is not built (`NO_BGW=1`); `pg_upgrade` does not need it. `citext` and the other contrib extensions come with the official PG 18 image.
+
+Only `PGBINNEW` (`/usr/lib/postgresql/18/bin`) and `PGDATANEW` (`/var/lib/postgresql/18/data`) are set in the image. `PGBINOLD` (`/usr/lib/postgresql/12/bin` or `/usr/lib/postgresql/14/bin`) and `PGDATAOLD` must be passed at runtime; `docker-upgrade` fails fast if they are missing. PG 18 `initdb` enables data checksums by default, so pass `POSTGRES_INITDB_ARGS=--no-data-checksums` if the old cluster does not have them.
+
+The `Dockerfile` and `docker-upgrade` script were adapted from [tianon/docker-postgres-upgrade](https://github.com/tianon/docker-postgres-upgrade) and are used under the terms of its MIT license; a verbatim copy of that license is included in this directory as [`LICENSE`](./LICENSE). Local changes: pinned `postgresql-12`/`postgresql-14` `.deb` versions, the pg_partman build stage, and `PGBINOLD`/`PGDATAOLD` being required at runtime.
