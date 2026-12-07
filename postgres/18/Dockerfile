@@ -2,15 +2,9 @@
 # SPDX-License-Identifier: APACHE-2.0
 # Modifications copyright (C) 2026 Circle Internet Services, Inc.
 
-FROM buildpack-deps:bullseye as build
+FROM buildpack-deps:bookworm as build
 
 COPY prebuildfs /
-
-# Debian 11 is past LTS. Its package pool is only on archive.debian.org now,
-# and the Release files there are expired.
-RUN sed -i 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' /etc/apt/sources.list && \
-    sed -i 's|http://security.debian.org/debian-security|http://archive.debian.org/debian-security|g' /etc/apt/sources.list && \
-    echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive-debian
 
 ENV POSTGRESQL_BASE_DIR "/opt/bitnami/postgresql"
 ENV PATH="${POSTGRESQL_BASE_DIR}/bin:${PATH}"
@@ -54,9 +48,10 @@ RUN curl -sSL "https://github.com/pgaudit/pgaudit/archive/${POSTGRESQL_PGAUDIT_V
     make -j $(nproc) USE_PGXS=1 install
 
 # Install pgAutoFailover
-# TODO: pin to a release tag once hapostgres/pg_auto_failover cuts a release with PG18 support
-RUN curl -sSL "https://github.com/hapostgres/pg_auto_failover/archive/refs/heads/main.tar.gz" | tar -xz && \
-    cd pg_auto_failover-main && \
+# TODO: move to a release tag once hapostgres/pg_auto_failover cuts a release with PG18 support (latest, v2.2, only covers up to PG17)
+ARG PG_AUTO_FAILOVER_COMMIT=c827a789220dc2c5621a8327b8ef5a28a5820a6d
+RUN curl -sSL "https://github.com/hapostgres/pg_auto_failover/archive/${PG_AUTO_FAILOVER_COMMIT}.tar.gz" | tar -xz && \
+    cd pg_auto_failover-${PG_AUTO_FAILOVER_COMMIT} && \
     make -j $(nproc) && \
     make -j $(nproc) install && \
     make clean
@@ -93,7 +88,7 @@ RUN curl -sSL "https://github.com/pgpartman/pg_partman/archive/refs/tags/v${POST
 RUN install_packages binutils
 RUN find "${POSTGRESQL_BASE_DIR}" -type f -name '*.o' -o -perm /u=x,g=x,o=x -exec strip {} \; || true
 
-FROM debian:11-slim
+FROM debian:12-slim
 
 ARG EXTRA_LOCALES
 ARG TARGETARCH
@@ -103,21 +98,15 @@ LABEL maintainer="On-Prem Team <on-prem@circleci.com>"
 
 ENV HOME="/" \
     OS_ARCH="${TARGETARCH:-amd64}" \
-    OS_FLAVOUR="debian-11" \
+    OS_FLAVOUR="debian-12" \
     OS_NAME="linux"
 
 COPY prebuildfs /
 
-# Debian 11 is past LTS. Its package pool is only on archive.debian.org now,
-# and the Release files there are expired.
-RUN sed -i 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' /etc/apt/sources.list && \
-    sed -i 's|http://security.debian.org/debian-security|http://archive.debian.org/debian-security|g' /etc/apt/sources.list && \
-    echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive-debian
-
 COPY --from=build /opt/bitnami/postgresql /opt/bitnami/postgresql
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # Install required system packages and dependencies
-RUN install_packages ca-certificates curl libbsd0 libbz2-1.0 libedit2 libffi7 libgcc-s1 libgmp10 libgnutls30 libhogweed6 libicu67 libidn2-0 libldap-2.4-2 liblz4-1 liblzma5 libmd0 libncurses6 libnettle8 libp11-kit0 libpcre3 libreadline8 libsasl2-2 libsqlite3-0 libssl1.1 libstdc++6 libtasn1-6 libtinfo6 libunistring2 libuuid1 libxml2 libxslt1.1 libzstd1 locales procps zlib1g
+RUN install_packages ca-certificates curl libbsd0 libbz2-1.0 libedit2 libffi8 libgcc-s1 libgmp10 libgnutls30 libgssapi-krb5-2 libhogweed6 libicu72 libidn2-0 libldap-2.5-0 liblz4-1 liblzma5 libmd0 libncurses6 libnettle8 libp11-kit0 libpcre3 libreadline8 libsasl2-2 libsqlite3-0 libssl3 libstdc++6 libtasn1-6 libtinfo6 libunistring2 libuuid1 libxml2 libxslt1.1 libzstd1 locales procps zlib1g
 RUN mkdir -p /tmp/bitnami/pkg/cache/ && cd /tmp/bitnami/pkg/cache/
 RUN apt-get autoremove --purge -y curl && \
     apt-get update && apt-get upgrade -y && \
