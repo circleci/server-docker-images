@@ -1,5 +1,5 @@
 # Build pg_partman 4.7.4 against PG 18. Only the extension files are copied to the final image.
-FROM postgres:18-bookworm AS partman
+FROM postgres:19-bookworm AS partman
 # N.b., pinned to v4.x as v5.x dropped the 'daily' interval type, breaking existing migrations.
 # Keep in sync with postgres/18/Dockerfile.
 # renovate: datasource=github-tags depName=pgpartman/pg_partman extractVersion=^v(?<version>.+)$
@@ -13,7 +13,7 @@ RUN set -eux; \
 	cd "pg_partman-${POSTGRESQL_PGPARTMAN_VERSION}"; \
 	make NO_BGW=1 install DESTDIR=/out
 
-FROM postgres:18-bookworm
+FROM postgres:19-bookworm
 RUN sed -i 's/$/ 12 14/' /etc/apt/sources.list.d/pgdg.list
 RUN set -eux; apt-get update; apt-get upgrade -y; apt-get install -y --no-install-recommends postgresql-12='12.22-3.pgdg12+1' postgresql-14='14.25-1.pgdg12+1'; rm -rf /var/lib/apt/lists/*
 COPY --from=partman /out/ /
