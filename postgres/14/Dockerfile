@@ -51,7 +51,7 @@ RUN curl -sSL "https://ftp.postgresql.org/pub/source/v${POSTGRESQL_VERSION}/post
 
 # Install pgAudit
 # renovate: datasource=github-tags depName=pgaudit/pgaudit versioning=loose
-ENV POSTGRESQL_PGAUDIT_VERSION 1.7.1
+ENV POSTGRESQL_PGAUDIT_VERSION 1.7.2
 RUN curl -sSL "https://github.com/pgaudit/pgaudit/archive/${POSTGRESQL_PGAUDIT_VERSION}.tar.gz" | tar -xz && \
     cd pgaudit-${POSTGRESQL_PGAUDIT_VERSION} && \
     make -j $(nproc) USE_PGXS=1 && \
