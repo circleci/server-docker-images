@@ -81,6 +81,11 @@
         "security",
         "server"
       ]
+    },
+    {
+      "description": "postgres/14 is frozen (ONP-4649): it is no longer built, so don't propose any updates for it, including CVE updates.",
+      "matchFileNames": ["postgres/14/**"],
+      "enabled": false
     }
   ]
 }
