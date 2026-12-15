@@ -59,8 +59,20 @@ jobs:
         type: enum
         enum: [scan, publish]
     steps:
-      - setup_remote_docker
       - checkout
+      - run:
+          name: Skip if << parameters.service_path >> is unchanged
+          command: |
+            # main and server branches build everything. Dev branches only
+            # build images whose files or CI config changed since server-4.10.
+            if [[ "$CIRCLE_BRANCH" == main || "$CIRCLE_BRANCH" =~ ^server-[0-9]+\.[0-9]+$ ]]; then
+              exit 0
+            fi
+            if git fetch -q origin server-4.10 && git diff --quiet FETCH_HEAD...HEAD -- << parameters.service_path >> .circleci; then
+              echo "Nothing changed in << parameters.service_path >> since server-4.10, skipping"
+              circleci-agent step halt
+            fi
+      - setup_remote_docker
       - run:
           pwd: << parameters.service_path >>
           name: << parameters.command >>-server-<< parameters.service_path >>

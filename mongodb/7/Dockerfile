@@ -4,7 +4,7 @@
 
 FROM docker.io/bitnami/minideb:bookworm
 
-ARG MONGODB_VERSION=7.0.15
+ARG MONGODB_VERSION=7.0.50
 
 ENV HOME="/" \
     OS_ARCH="amd64" \
