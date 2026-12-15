@@ -29,6 +29,23 @@ commands:
     steps:
       - setup_remote_docker
       - checkout
+  skip_if_unchanged:
+    description: "Stop a dev branch job when nothing under path or .circleci changed since server-4.9"
+    parameters:
+      path:
+        type: string
+    steps:
+      - run:
+          name: Skip if << parameters.path >> is unchanged
+          command: |
+            # main and server branches build everything.
+            if [[ "$CIRCLE_BRANCH" == main || "$CIRCLE_BRANCH" =~ ^server-[0-9]+\.[0-9]+$ ]]; then
+              exit 0
+            fi
+            if git fetch -q origin server-4.9 && git diff --quiet FETCH_HEAD...HEAD -- << parameters.path >> .circleci; then
+              echo "Nothing changed in << parameters.path >> since server-4.9, skipping"
+              circleci-agent step halt
+            fi
 
 jobs:
   # Images
@@ -36,6 +53,8 @@ jobs:
     executor: ccc
     steps:
       - set_up_container
+      - skip_if_unchanged:
+          path: postgresql/13
       - run:
           name: Scan server-postgres image
           command: scan
@@ -48,6 +67,8 @@ jobs:
     executor: ccc
     steps:
       - set_up_container
+      - skip_if_unchanged:
+          path: rabbitmq/3
       - run:
           name: Scan server-rabbitmq image
           command: scan
@@ -60,6 +81,8 @@ jobs:
     executor: ccc
     steps:
       - set_up_container
+      - skip_if_unchanged:
+          path: redis/6.2/debian-10
       - run:
           name: Scan server-redis image
           command: scan
@@ -72,6 +95,8 @@ jobs:
     executor: ccc
     steps:
       - set_up_container
+      - skip_if_unchanged:
+          path: mongodb/7.0/debian-12
       - run:
           name: Scan server-mongodb image
           command: scan
@@ -80,10 +105,26 @@ jobs:
             DOCKERFILE_PATH: Dockerfile
             MAJOR_VERSION: 7.0
           pwd: mongodb/7.0/debian-12
+  scan_mongodb_44:
+    executor: ccc
+    steps:
+      - set_up_container
+      - skip_if_unchanged:
+          path: mongodb/4.4/debian-10
+      - run:
+          name: Scan server-mongodb 4.4 image
+          command: scan
+          environment:
+            NAME: server-mongodb
+            DOCKERFILE_PATH: Dockerfile
+            MAJOR_VERSION: "4.4"
+          pwd: mongodb/4.4/debian-10
   scan_kong:
     executor: ccc
     steps:
       - set_up_container
+      - skip_if_unchanged:
+          path: kong/3
       - run:
           name: Scan kong image
           command: scan
@@ -96,6 +137,8 @@ jobs:
     executor: ccc
     steps:
       - set_up_container
+      - skip_if_unchanged:
+          path: nginx/1
       - run:
           name: Scan server-nginx image
           command: scan
@@ -156,6 +199,19 @@ jobs:
             DOCKER_REGISTRY: dockerhub
             MAJOR_VERSION: 7.0
           pwd: mongodb/7.0/debian-12
+  publish_mongodb_44:
+    executor: ccc
+    steps:
+      - set_up_container
+      - run:
+          name: Build and publish server-mongodb 4.4 image
+          command: publish
+          environment:
+            NAME: server-mongodb
+            DOCKERFILE_PATH: Dockerfile
+            DOCKER_REGISTRY: dockerhub
+            MAJOR_VERSION: "4.4"
+          pwd: mongodb/4.4/debian-10
   publish_kong:
     executor: ccc
     steps:
@@ -215,6 +271,13 @@ workflows:
               ignore:
                 - main
                 - /^server-\d\..+/
+      - scan_mongodb_44:
+          context: "org-global"
+          filters:
+            branches:
+              ignore:
+                - main
+                - /^server-\d\..+/
       - scan_kong:
           context: "org-global"
           filters:
@@ -257,6 +320,13 @@ workflows:
               only:
                 - main
                 - /^server-\d\..+/
+      - publish_mongodb_44:
+          context: "org-global"
+          filters:
+            branches:
+              only:
+                - main
+                - /^server-\d\..+/
       - publish_kong:
           context: "org-global"
           filters:
@@ -279,6 +349,7 @@ workflows:
             - publish_postgresql
             - publish_redis
             - publish_mongodb
+            - publish_mongodb_44
             - publish_kong
             - publish_nginx
           promotion_component_list: "circleci/server-postgres circleci/server-rabbitmq circleci/server-redis circleci/kong circleci/server-nginx"
