@@ -7,7 +7,7 @@ FROM debian:bookworm-slim AS builder
 # renovate: datasource=github-releases depName=erlang/otp versioning=loose extractVersion=^OTP-(?<version>.+)$
 ARG ERLANG_VERSION=27.3.4.19
 # renovate: datasource=github-releases depName=rabbitmq/rabbitmq-server extractVersion=^v(?<version>.+)$
-ARG RABBITMQ_VERSION=3.12.14
+ARG RABBITMQ_VERSION=4.1.8
 
 # Install build dependencies
 RUN apt-get update && \
@@ -36,7 +36,7 @@ FROM debian:bookworm-slim
 
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=rabbitmq/rabbitmq-server extractVersion=^v(?<version>.+)$
-ARG RABBITMQ_VERSION=3.12.14
+ARG RABBITMQ_VERSION=4.1.8
 
 LABEL maintainer="On-Prem Team <on-prem@circleci.com>"
 
