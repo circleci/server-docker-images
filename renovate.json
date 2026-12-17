@@ -86,6 +86,11 @@
       "description": "CI no longer builds the rabbitmq image (ONP-4716), so a version bump there would pass CI without a build. Keep this rule last so it also overrides the CVE re-enable rules above.",
       "matchFileNames": ["rabbitmq/**"],
       "enabled": false
+    },
+    {
+      "description": "Pause redis/redis updates until SecOps confirms Redis rotated its CI secrets (ONP-4723, SECOPS-3876). Keep this rule last so it also overrides the CVE re-enable rules above.",
+      "matchPackageNames": ["redis/redis"],
+      "enabled": false
     }
   ]
 }
